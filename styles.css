@@ -148,7 +148,7 @@ main { display: grid; grid-template-rows: minmax(0, 1fr) auto; position: relativ
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(200px, 340px) minmax(0, 1fr);
   align-items: center;
-  min-height: 148px;
+  min-height: 172px;
   background: var(--paper);
   border-top: 1px solid var(--rule);
 }
@@ -165,6 +165,19 @@ main { display: grid; grid-template-rows: minmax(0, 1fr) auto; position: relativ
 #play:hover { background: #7a144b; }
 #play[aria-disabled="true"] { background: var(--muted); cursor: default; }
 #result { min-height: 1.45em; margin-bottom: 8px; padding: 0 8px; font-weight: 600; line-height: 1.25; }
+.replay { display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: 8px; }
+.replay input { width: 74px; margin-left: 4px; padding: 2px 4px; text-align: center; border: 1px solid var(--muted); background: var(--paper); }
+.replay button {
+  width: 32px;
+  height: 32px;
+  font-size: 22px;
+  line-height: 1;
+  background: var(--paper);
+  border: 1px solid var(--muted);
+  cursor: pointer;
+}
+.replay button:hover { background: var(--sea); }
+.replay button[aria-disabled="true"] { color: var(--rule); border-color: var(--rule); background: none; cursor: default; }
 #status { margin-top: 6px; color: var(--muted); font-size: 14px; }
 
 .side {

@@ -33,6 +33,11 @@ export class DiceTray {
     }
   }
 
+  clear() {
+    this.#result.textContent = '';
+    for (const element of Object.values(this.#sides)) element.hidden = true;
+  }
+
   // The dice stop one by one, first the attacker's.
   async roll(battle) {
     const values = [...battle.attackerDice, ...battle.defenderDice];
@@ -46,12 +51,14 @@ export class DiceTray {
         await wait(FACE_TIME);
       }
     }
-    dice.forEach((element, i) => show(element, values[i]));
   }
 
+  // Leaves the dice still, with the result.
   finish(battle, message) {
     for (const [side, element] of Object.entries(this.#sides)) {
-      element.querySelector('.total').textContent = total(battle[`${side}Dice`]);
+      const values = battle[`${side}Dice`];
+      element.querySelectorAll('.die').forEach((die, i) => show(die, values[i]));
+      element.querySelector('.total').textContent = total(values);
       element.classList.add(side === battle.winner ? 'winner' : 'loser');
     }
     this.#result.textContent = message;

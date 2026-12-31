@@ -49,6 +49,11 @@
       <div class="controls">
         <p id="result" role="status"></p>
         <button id="play" type="button">Battle</button>
+        <div class="replay">
+          <button id="previous" type="button" aria-label="Previous battle">‹</button>
+          <label>Battle <input id="position" type="number" min="0"></label> of <span id="last"></span>
+          <button id="next" type="button" aria-label="Next battle">›</button>
+        </div>
         <p id="status"></p>
       </div>
       <div id="defender" class="side defender" hidden>

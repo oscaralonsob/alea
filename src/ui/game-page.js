@@ -45,26 +45,64 @@ export class GamePage {
     return this.#view;
   }
 
+  // Always plays after the last battle, even while looking at an old one.
   async playBattle() {
     if (this.#isRolling || this.#game.isFinished) return;
     this.#isRolling = true;
-    this.#elements.play.setAttribute('aria-disabled', 'true');
+    this.#game.playBattle();
+    await this.#showBattle(this.#game.battles.length, { animated: true });
+    this.#isRolling = false;
+    this.#updateControls();
+  }
+
+  // Shows the game as it was after that many battles. 0 is the start.
+  goTo(position) {
+    if (this.#isRolling) return;
+    const last = this.#game.battles.length;
+    const target = Math.min(last, Math.max(0, Math.round(position) || 0));
+    if (target > 0) this.#showBattle(target);
+    else this.#showStart();
+  }
+
+  previous() {
+    this.goTo(this.#position - 1);
+  }
+
+  next() {
+    this.goTo(this.#position + 1);
+  }
+
+  get #position() {
+    return this.#shown.battles.length;
+  }
+
+  #showStart() {
     this.#clearPanel();
+    this.#shown = this.#game.after(0);
+    this.#tray.clear();
+    this.#view.highlight();
+    this.#view.reset();
+    this.#paint();
+  }
 
-    const battle = this.#game.playBattle();
+  async #showBattle(position, { animated = false } = {}) {
+    const battle = this.#game.battles[position - 1];
     const { attacker, defender } = battle;
-    this.#shown = this.#game.after(this.#game.battles.length - 1);
+    this.#clearPanel();
+    this.#shown = this.#game.after(position - 1);
     this.#tray.introduce({ attacker: this.#fighter(attacker), defender: this.#fighter(defender) }, battle);
-    this.#showFighters(battle, { veil: true });
-    await this.#view.flyTo([attacker, defender]);
-    await this.#tray.roll(battle);
-
-    this.#shown = this.#game;
+    if (animated) {
+      this.#paint();
+      this.#showFighters(battle, { veil: true });
+      await this.#view.flyTo([attacker, defender]);
+      await this.#tray.roll(battle);
+    } else {
+      this.#view.focus([attacker, defender]);
+    }
+    this.#shown = this.#game.after(position);
     this.#paint();
     this.#showFighters(battle);
     this.#tray.finish(battle, describe(battle, this.#name(attacker), this.#name(defender)));
-    this.#isRolling = false;
-    if (!this.#game.isFinished) this.#elements.play.removeAttribute('aria-disabled');
   }
 
   // Shows a town and the enemies it can attack. Without id, it clears the choice.
@@ -103,11 +141,25 @@ export class GamePage {
 
   #paint() {
     this.#view.paintEmpires((id) => this.#shown.ownerOf(id), (empire) => this.#colourOf(empire));
-    const battles = this.#shown.battles.length;
     const empires = this.#shown.empires;
-    const left = `${empires.length.toLocaleString('en')} empires left`;
-    if (this.#shown.isFinished) this.#elements.status.textContent = `${this.#name(empires[0].id)} has won the game`;
-    else this.#elements.status.textContent = battles ? `Battle ${battles.toLocaleString('en')}, ${left}` : left;
+    this.#elements.status.textContent = this.#shown.isFinished
+      ? `${this.#name(empires[0].id)} has won the game`
+      : `${empires.length.toLocaleString('en')} empires left`;
+    this.#updateControls();
+  }
+
+  #updateControls() {
+    const { play, previous, next, position, last } = this.#elements;
+    const total = this.#game.battles.length;
+    // Not "disabled", so that the button keeps the keyboard focus.
+    const enable = (button, on) => button.setAttribute('aria-disabled', String(!on));
+    enable(play, !this.#isRolling && !this.#game.isFinished);
+    enable(previous, !this.#isRolling && this.#position > 0);
+    enable(next, !this.#isRolling && this.#position < total);
+    position.disabled = this.#isRolling || total === 0;
+    position.max = total;
+    position.value = this.#position;
+    last.textContent = total.toLocaleString('en');
   }
 
   #showFighters({ attacker, defender, winner }, { veil = false } = {}) {

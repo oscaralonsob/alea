@@ -27,6 +27,10 @@ async function start() {
       panel: $('territory'),
       legend: $('legend'),
       play: $('play'),
+      previous: $('previous'),
+      next: $('next'),
+      position: $('position'),
+      last: $('last'),
       status: $('status'),
       attacker: $('attacker'),
       defender: $('defender'),
@@ -35,6 +39,9 @@ async function start() {
   });
 
   $('play').addEventListener('click', () => page.playBattle());
+  $('previous').addEventListener('click', () => page.previous());
+  $('next').addEventListener('click', () => page.next());
+  $('position').addEventListener('change', (event) => page.goTo(event.target.valueAsNumber));
   $('zoom-in').addEventListener('click', () => page.view.zoom(1.6));
   $('zoom-out').addEventListener('click', () => page.view.zoom(1 / 1.6));
   $('zoom-reset').addEventListener('click', () => page.view.reset());
