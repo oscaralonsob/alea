@@ -54,6 +54,12 @@ aside {
 aside > * { padding: 20px; }
 h1 { font-size: 44px; line-height: 1; font-weight: 600; color: var(--selected); }
 
+.title { display: flex; justify-content: space-between; align-items: center; }
+#new-game { padding: 5px 12px; background: var(--paper); border: 1px solid var(--muted); cursor: pointer; }
+#new-game:hover { background: var(--sea); }
+#new-game[aria-disabled="true"] { color: var(--muted); border-color: var(--rule); background: none; cursor: default; }
+#notice { padding-block: 12px; background: #fbe9c8; }
+
 .search { position: relative; margin-top: 18px; }
 .search input {
   width: 100%;

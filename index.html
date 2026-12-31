@@ -12,7 +12,10 @@
 <body>
   <aside>
     <header>
-      <h1>Alea</h1>
+      <div class="title">
+        <h1>Alea</h1>
+        <button id="new-game" type="button" aria-disabled="true">New game</button>
+      </div>
       <div class="search">
         <label for="search">Find a town</label>
         <input id="search" type="text" autocomplete="off" spellcheck="false" disabled
@@ -20,6 +23,7 @@
         <ul id="results" role="listbox" hidden></ul>
       </div>
     </header>
+    <p id="notice" role="alert" hidden></p>
     <section id="territory" aria-live="polite"></section>
     <footer>
       <ul id="legend" class="legend" hidden>

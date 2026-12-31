@@ -8,8 +8,8 @@ The first map is Spain, with its 8,131 municipalities.
 ## Status
 
 In development. [Play it here](https://oscaralonsob.github.io/alea/): press Battle to
-play the next one, move through the past ones, or choose a town to see who it can fight. The game is not
-saved yet, so reloading the page starts a new one.
+play the next one, move through the past ones, or choose a town to see who it can fight. The game is
+saved in your browser. [What comes next](ROADMAP.md).
 
 ## Run it on your computer
 
@@ -28,9 +28,6 @@ saved yet, so reloading the page starts a new one.
 5. If the attacker wins, the defending territory passes to its empire. Only that
    territory changes hands. If the attacker loses, nothing changes.
 6. The game ends when one empire owns every territory.
-
-Planned: 3 to 5 dice depending on population, bonus conquest rules, a possible
-penalty for failed attacks, and letting players choose who fights.
 
 ## Neighbours
 

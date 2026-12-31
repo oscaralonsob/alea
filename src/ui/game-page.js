@@ -20,12 +20,15 @@ export class GamePage {
   #view;
   #tray;
   #isRolling = false;
+  #onBattle;
 
-  constructor({ game, shapes, borders, colours, elements }) {
+  // onBattle(game) is called after each new battle.
+  constructor({ game, shapes, borders, colours, elements, onBattle }) {
     this.#world = game.world;
     this.#game = game;
     this.#shown = game;
     this.#elements = elements;
+    this.#onBattle = onBattle;
     this.#colours = colours;
     this.#colourNumbers = assignColours(this.#world);
     this.#tray = new DiceTray(elements);
@@ -37,8 +40,14 @@ export class GamePage {
       onSelect: (id) => this.select(id),
       onHover: (id, point) => this.#showTooltip(id, point),
     });
-    this.#paint();
-    this.select(null);
+    this.open(game);
+  }
+
+  // Shows a game at its last battle.
+  open(game) {
+    if (this.#isRolling) return;
+    this.#game = game;
+    this.goTo(game.battles.length);
   }
 
   get view() {
@@ -50,6 +59,7 @@ export class GamePage {
     if (this.#isRolling || this.#game.isFinished) return;
     this.#isRolling = true;
     this.#game.playBattle();
+    this.#onBattle(this.#game); // now, in case the page is closed while the dice roll
     await this.#showBattle(this.#game.battles.length, { animated: true });
     this.#isRolling = false;
     this.#updateControls();
@@ -149,13 +159,14 @@ export class GamePage {
   }
 
   #updateControls() {
-    const { play, previous, next, position, last } = this.#elements;
+    const { play, previous, next, position, last, newGame } = this.#elements;
     const total = this.#game.battles.length;
     // Not "disabled", so that the button keeps the keyboard focus.
     const enable = (button, on) => button.setAttribute('aria-disabled', String(!on));
     enable(play, !this.#isRolling && !this.#game.isFinished);
     enable(previous, !this.#isRolling && this.#position > 0);
     enable(next, !this.#isRolling && this.#position < total);
+    enable(newGame, !this.#isRolling && total > 0);
     position.disabled = this.#isRolling || total === 0;
     position.max = total;
     position.value = this.#position;
