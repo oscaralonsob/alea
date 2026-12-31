@@ -17,7 +17,8 @@ choose a town to see who it can fight. There are no battles yet.
 
 ## Rules
 
-1. Every territory starts as an independent empire.
+1. Every territory starts as an independent empire. The empire keeps that name
+   for the whole game, even if it loses the territory where it started.
 2. Each turn, an attacking territory is picked at random among those with at
    least one neighbour that belongs to another empire.
 3. The defender is picked at random among those neighbours, using the weight of
@@ -74,7 +75,6 @@ Plain JavaScript modules, with no framework and no build step.
 | Folder | Responsibility |
 |---|---|
 | `src/domain/` | Territories, empires, battles and rules. Knows nothing about Spain, files or the screen. |
-| `src/application/` | Use cases: start a game, play a battle, replay. |
 | `src/infrastructure/` | Loading maps and saving games. |
 | `src/ui/` | Map, dice and controls. |
 | `maps/spain/` | Map data and links for Spain. |
