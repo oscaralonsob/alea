@@ -1,0 +1,21 @@
+[
+  {"name": "Palma – Barcelona", "from": "07040", "to": "08019", "kind": "sea", "km": 189},
+  {"name": "Palma – València", "from": "07040", "to": "46250", "kind": "sea", "km": 244},
+  {"name": "Eivissa – Dénia", "from": "07026", "to": "03063", "kind": "sea", "km": 106},
+  {"name": "Palma – Eivissa", "from": "07040", "to": "07026", "kind": "sea", "km": 120},
+  {"name": "Alcúdia – Ciutadella de Menorca", "from": "07003", "to": "07015", "kind": "sea", "km": 52},
+  {"name": "Eivissa – Formentera", "from": "07026", "to": "07024", "kind": "sea", "km": 10},
+  {"name": "Las Palmas de Gran Canaria – Cádiz", "from": "35016", "to": "11012", "kind": "sea", "km": 1258},
+  {"name": "Santa Cruz de Tenerife – Huelva", "from": "38038", "to": "21041", "kind": "sea", "km": 1283},
+  {"name": "Santa Cruz de Tenerife – Agaete", "from": "38038", "to": "35001", "kind": "sea", "km": 62},
+  {"name": "Las Palmas de Gran Canaria – Pájara", "from": "35016", "to": "35015", "kind": "sea", "km": 88},
+  {"name": "La Oliva – Yaiza", "from": "35014", "to": "35034", "kind": "sea", "km": 9},
+  {"name": "Arona – San Sebastián de la Gomera", "from": "38006", "to": "38036", "kind": "sea", "km": 36},
+  {"name": "Arona – Santa Cruz de la Palma", "from": "38006", "to": "38037", "kind": "sea", "km": 122},
+  {"name": "Arona – Valverde", "from": "38006", "to": "38048", "kind": "sea", "km": 116},
+  {"name": "Ceuta – Algeciras", "from": "51001", "to": "11004", "kind": "sea", "km": 17},
+  {"name": "Melilla – Málaga", "from": "52001", "to": "29067", "kind": "sea", "km": 197},
+  {"name": "Melilla – Almería", "from": "52001", "to": "04013", "kind": "sea", "km": 171},
+  {"name": "A Illa de Arousa – Vilanova de Arousa", "from": "36901", "to": "36061", "kind": "bridge", "km": 2},
+  {"name": "Llívia – Puigcerdà", "from": "17094", "to": "17141", "kind": "enclave", "km": 2}
+]

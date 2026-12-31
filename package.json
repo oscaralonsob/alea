@@ -1,0 +1,10 @@
+{
+  "name": "alea",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A territory conquest game decided by dice",
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}

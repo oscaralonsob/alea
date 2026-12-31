@@ -1,0 +1,8 @@
+{
+  "name": "Spain",
+  "topology": "municipalities.json",
+  "layer": "municipalities",
+  "sharedLandPrefix": "53",
+  "ignoredIds": ["54006"],
+  "links": "links.json"
+}
