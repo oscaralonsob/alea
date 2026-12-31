@@ -7,6 +7,9 @@ import { centre, contains } from './geometry.js';
 
 const SETTLE_TIME = 120; // ms without moving before drawing the map sharp again
 const FLIGHT_TIME = 800; // ms
+// Lines inside an empire appear little by little between these two scales, in
+// pixels per map unit. With the whole map on screen they would only be noise.
+const INNER_LINES = { hidden: 150, visible: 350 };
 const CLICK_TOLERANCE = 4; // pixels the mouse can move and still be a click
 
 export class MapView {
@@ -57,25 +60,42 @@ export class MapView {
       if (!fills.has(colour)) fills.set(colour, new Path2D());
       fills.get(colour).addPath(this.#paths.get(id));
     }
-    const isTerritory = (id) => this.#shapes.get(id).kind === 'territory';
+    const groupOf = (id) => (this.#shapes.get(id).kind === 'territory' ? ownerOf(id) : id);
+    this.#empires = { fills, ...this.#splitBorders(groupOf) };
+    this.#jump();
+  }
+
+  // Separates the lines inside each group of shapes from the ones around it.
+  // Shapes without group are ignored.
+  #splitBorders(groupOf) {
     const inner = new Path2D();
     const outer = new Path2D();
-    for (const { ids: [a, b], line } of this.#borders) {
-      const sameEmpire = b && isTerritory(a) && isTerritory(b) && ownerOf(a) === ownerOf(b);
-      trace(sameEmpire ? inner : outer, line);
+    for (const { ids, line } of this.#borders) {
+      const [a, b] = ids.map(groupOf);
+      if (a === undefined && b === undefined) continue;
+      trace(a === b ? inner : outer, line);
     }
-    this.#empires = { fills, inner, outer };
-    this.#jump();
+    return { inner, outer };
   }
 
   // What to show on top of the map:
   //   veil: true to fade everything else
+  //   empire: { ids, colour, chosen }, drawn as one shape, over the areas. If it
+  //     has several territories, the chosen one gets a white outline
   //   areas: list of { id, colour, strong }; strong draws a thick outline
   //   lines: pairs of ids joined by a sea route or a similar link
   //   arrow: a pair of ids, from the attacker to the defender
-  highlight({ veil = false, areas = [], lines = [], arrow = null } = {}) {
-    this.#scene = { veil, areas, lines, arrow };
+  highlight({ veil = false, areas = [], empire = null, lines = [], arrow = null } = {}) {
+    this.#scene = { veil, areas, empire: empire && this.#prepareEmpire(empire), lines, arrow };
     this.#redraw();
+  }
+
+  #prepareEmpire({ ids, colour, chosen }) {
+    const members = new Set(ids);
+    const fill = new Path2D();
+    for (const id of ids) fill.addPath(this.#paths.get(id));
+    const outline = ids.length > 1 ? this.#paths.get(chosen) : null;
+    return { colour, fill, outline, ...this.#splitBorders((id) => (members.has(id) ? 'empire' : undefined)) };
   }
 
   focus(ids) {
@@ -185,9 +205,10 @@ export class MapView {
 
     this.#useMapUnits(c);
     const px = 1 / scale; // one pixel, in map units
-    const { veil, areas = [], arrow } = this.#scene;
+    const { veil, areas = [], empire, arrow } = this.#scene;
     if (veil) this.#drawVeil();
     for (const area of areas) this.#drawArea(area, px);
+    if (empire) this.#drawEmpire(empire, px);
     if (this.#hovered) {
       c.strokeStyle = this.#colours.ink;
       c.lineWidth = 2 * px;
@@ -230,11 +251,37 @@ export class MapView {
       c.fill(path, 'evenodd');
     }
     const zoom = Math.min(1, scale / 400); // thinner lines when far away
-    c.strokeStyle = colours['inner-border'];
-    c.lineWidth = (0.3 + 0.7 * zoom) * px;
-    c.stroke(inner);
+    this.#drawInnerLines(c, inner, colours['inner-border']);
     c.strokeStyle = colours.ink;
     c.lineWidth = (0.3 + 1.5 * zoom) * px;
+    c.stroke(outer);
+  }
+
+  #drawInnerLines(context, path, colour) {
+    const { scale } = this.#camera;
+    const strength = (scale - INNER_LINES.hidden) / (INNER_LINES.visible - INNER_LINES.hidden);
+    if (strength <= 0) return;
+    context.save();
+    context.globalAlpha = Math.min(1, strength);
+    context.strokeStyle = colour;
+    context.lineWidth = 1 / scale;
+    context.setLineDash([4 / scale, 4 / scale]);
+    context.stroke(path);
+    context.restore();
+  }
+
+  #drawEmpire({ colour, fill, outline, inner, outer }, px) {
+    const c = this.#context;
+    c.fillStyle = colour;
+    c.fill(fill, 'evenodd');
+    this.#drawInnerLines(c, inner, this.#colours['selected-inner-border']);
+    if (outline) {
+      c.strokeStyle = this.#colours.paper;
+      c.lineWidth = 3 * px;
+      c.stroke(outline);
+    }
+    c.strokeStyle = this.#colours.ink;
+    c.lineWidth = 1.8 * px;
     c.stroke(outer);
   }
 

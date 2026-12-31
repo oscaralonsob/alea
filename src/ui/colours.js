@@ -8,7 +8,7 @@ export function readColours(element) {
   const read = (name) => style.getPropertyValue(`--${name}`).trim();
   const names = [
     'paper', 'ink', 'sea', 'shared-land', 'outside', 'inner-border', 'frame', 'link', 'selected',
-    'target',
+    'selected-inner-border', 'target',
   ];
   return {
     ...Object.fromEntries(names.map((name) => [name, read(name)])),

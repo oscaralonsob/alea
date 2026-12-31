@@ -130,11 +130,8 @@ export class GamePage {
 
     this.#view.highlight({
       veil: true,
-      areas: [
-        ...targets.map((target) => ({ id: target.id, colour: this.#colours.target })),
-        ...towns.map((town) => ({ id: town, colour: this.#colours.selected })),
-        { id, colour: this.#colours.selected, strong: true },
-      ],
+      areas: targets.map((target) => ({ id: target.id, colour: this.#colours.target })),
+      empire: { ids: towns, colour: this.#colours.selected, chosen: id },
       lines: targets.flatMap((target) => target.routes.filter(isLink).map(({ from }) => [from, target.id])),
     });
     // Places across the sea are left out: they would make everything else tiny.

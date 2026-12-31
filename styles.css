@@ -8,11 +8,12 @@
   --sea: #cfe4ec;
   --shared-land: #b9c0ad;
   --outside: #b4bcc1;
-  --inner-border: rgb(38 50 58 / 0.28);
+  --inner-border: rgb(38 50 58 / 0.45);
   --frame: #7ea3b3;
   --link: #1d62a8;
 
   --selected: #941b5c;
+  --selected-inner-border: rgb(255 255 255 / 0.6);
   --target: #f28c28;
 
   --empire-0: #e58f7b;
