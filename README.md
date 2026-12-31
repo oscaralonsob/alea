@@ -17,12 +17,12 @@ In development. Nothing is playable yet.
 3. The defender is picked at random among those neighbours, using the weight of
    each connection (see below).
 4. Both sides roll 3 dice. The highest total wins, and the defender wins ties.
-5. The losing territory passes to the empire of the winning one. Only that
-   territory changes hands, whichever side loses.
+5. If the attacker wins, the defending territory passes to its empire. Only that
+   territory changes hands. If the attacker loses, nothing changes.
 6. The game ends when one empire owns every territory.
 
-Planned: 3 to 5 dice depending on population, bonus conquest rules, and letting
-players choose who fights.
+Planned: 3 to 5 dice depending on population, bonus conquest rules, a possible
+penalty for failed attacks, and letting players choose who fights.
 
 ## Neighbours
 
