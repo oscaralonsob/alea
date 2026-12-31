@@ -7,8 +7,9 @@ The first map is Spain, with its 8,131 municipalities.
 
 ## Status
 
-In development. The [map](https://oscaralonsob.github.io/alea/) can be explored:
-choose a town to see who it can fight. There are no battles yet.
+In development. [Play it here](https://oscaralonsob.github.io/alea/): press Battle to
+play the next one, or choose a town to see who it can fight. The game is not
+saved yet, so reloading the page starts a new one.
 
 ## Run it on your computer
 

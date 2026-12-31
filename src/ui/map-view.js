@@ -1,11 +1,12 @@
 // Draws the map on a canvas and tells which territory is under the mouse.
-// It knows nothing about the rules: it is told what to highlight.
+// It knows nothing about the rules: it is told the colours and what to highlight.
 
 import { boundsOf } from '../infrastructure/shape-reader.js';
-import { Camera } from './camera.js';
+import { between, Camera } from './camera.js';
 import { centre, contains } from './geometry.js';
 
 const SETTLE_TIME = 120; // ms without moving before drawing the map sharp again
+const FLIGHT_TIME = 800; // ms
 const CLICK_TOLERANCE = 4; // pixels the mouse can move and still be a click
 
 export class MapView {
@@ -14,11 +15,14 @@ export class MapView {
   #camera;
   #shapes;
   #paths = new Map();
-  #layers;
+  #otherLayers = {}; // shared land and places outside the game
+  #borders;
+  #empires = { fills: new Map(), inner: new Path2D(), outer: new Path2D() };
   #insets;
   #links;
   #colours;
-  #highlight = { selected: null, neighbours: [] };
+  #scene = {};
+  #flight = 0;
   #hovered = null;
   #drag = null;
   #pending = false;
@@ -26,13 +30,16 @@ export class MapView {
   #backgroundCamera = null;
   #settle = 0;
 
-  constructor(canvas, { shapes, links, onSelect, onHover }) {
+  constructor(canvas, { shapes, borders, links, colours, onSelect, onHover }) {
     this.#canvas = canvas;
     this.#context = canvas.getContext('2d');
     this.#shapes = shapes;
-    this.#colours = readColours(canvas);
+    this.#borders = borders;
+    this.#colours = colours;
     for (const [id, shape] of shapes) this.#paths.set(id, pathOf(shape.rings));
-    this.#layers = this.#buildLayers();
+    for (const [id, { kind }] of shapes) {
+      if (kind !== 'territory') (this.#otherLayers[kind] ??= new Path2D()).addPath(this.#paths.get(id));
+    }
     this.#insets = insetFrames(shapes);
     this.#links = links.map(([a, b]) => [centre(shapes.get(a)), centre(shapes.get(b))]);
     this.#camera = new Camera(union([...[...shapes.values()].map((s) => s.bounds), ...this.#insets]));
@@ -41,23 +48,85 @@ export class MapView {
     this.#resize();
   }
 
-  // neighbours: list of { id, kind }.
-  highlight(selected, neighbours) {
-    this.#highlight = { selected, neighbours };
+  // Paints every empire. ownerOf(id) gives its empire, and colourOf(empire) its colour.
+  paintEmpires(ownerOf, colourOf) {
+    const fills = new Map();
+    for (const [id, { kind }] of this.#shapes) {
+      if (kind !== 'territory') continue;
+      const colour = colourOf(ownerOf(id));
+      if (!fills.has(colour)) fills.set(colour, new Path2D());
+      fills.get(colour).addPath(this.#paths.get(id));
+    }
+    const isTerritory = (id) => this.#shapes.get(id).kind === 'territory';
+    const inner = new Path2D();
+    const outer = new Path2D();
+    for (const { ids: [a, b], line } of this.#borders) {
+      const sameEmpire = b && isTerritory(a) && isTerritory(b) && ownerOf(a) === ownerOf(b);
+      trace(sameEmpire ? inner : outer, line);
+    }
+    this.#empires = { fills, inner, outer };
+    this.#jump();
+  }
+
+  // What to show on top of the map:
+  //   veil: true to fade everything else
+  //   areas: list of { id, colour, strong }; strong draws a thick outline
+  //   lines: pairs of ids joined by a sea route or a similar link
+  //   arrow: a pair of ids, from the attacker to the defender
+  highlight({ veil = false, areas = [], lines = [], arrow = null } = {}) {
+    this.#scene = { veil, areas, lines, arrow };
     this.#redraw();
   }
 
   focus(ids) {
-    this.#camera.focus(union(ids.map((id) => this.#shapes.get(id).bounds)));
+    this.#stopFlight();
+    this.#camera.moveTo(this.#positionFor(ids));
     this.#jump();
   }
 
+  // Starts from the whole map and gets closer, to show where the place is.
+  flyTo(ids) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.focus(ids);
+      return Promise.resolve();
+    }
+    this.reset();
+    const from = this.#camera.position;
+    const to = this.#positionFor(ids);
+    const start = performance.now();
+    return new Promise((resolve) => {
+      const step = (now) => {
+        const time = Math.min(1, Math.max(0, now - start) / FLIGHT_TIME);
+        this.#camera.moveTo(between(from, to, time * time * (3 - 2 * time)));
+        if (time < 1) {
+          this.#draw();
+          this.#flight = requestAnimationFrame(step);
+        } else {
+          this.#jump();
+          resolve();
+        }
+      };
+      this.#flight = requestAnimationFrame(step);
+      setTimeout(resolve, FLIGHT_TIME + 200); // if the person moves the map halfway
+    });
+  }
+
+  #stopFlight() {
+    cancelAnimationFrame(this.#flight);
+  }
+
+  #positionFor(ids) {
+    return this.#camera.positionFor(union(ids.map((id) => this.#shapes.get(id).bounds)));
+  }
+
   zoom(factor) {
+    this.#stopFlight();
     this.#camera.zoom(factor);
     this.#jump();
   }
 
   reset() {
+    this.#stopFlight();
     this.#camera.reset();
     this.#jump();
   }
@@ -66,13 +135,6 @@ export class MapView {
   #jump() {
     this.#backgroundCamera = null;
     this.#redraw();
-  }
-
-  // One path per kind of shape: much faster than drawing 8,000 of them.
-  #buildLayers() {
-    const layers = {};
-    for (const [id, { kind }] of this.#shapes) (layers[kind] ??= new Path2D()).addPath(this.#paths.get(id));
-    return layers;
   }
 
   #resize() {
@@ -123,15 +185,16 @@ export class MapView {
 
     this.#useMapUnits(c);
     const px = 1 / scale; // one pixel, in map units
-    const { selected, neighbours } = this.#highlight;
-    for (const { id, kind } of neighbours) this.#paint(id, this.#colours[`${kind}-neighbour`], px);
-    if (selected) this.#paint(selected, this.#colours.selected, px);
+    const { veil, areas = [], arrow } = this.#scene;
+    if (veil) this.#drawVeil();
+    for (const area of areas) this.#drawArea(area, px);
     if (this.#hovered) {
       c.strokeStyle = this.#colours.ink;
       c.lineWidth = 2 * px;
       c.stroke(this.#paths.get(this.#hovered));
     }
     this.#drawLinks(px);
+    if (arrow) this.#drawArrow(arrow);
   }
 
   #useMapUnits(context) {
@@ -157,22 +220,40 @@ export class MapView {
     c.lineWidth = px;
     for (const f of this.#insets) c.strokeRect(f.left, f.top, f.right - f.left, f.bottom - f.top);
 
-    for (const kind of ['territory', 'shared-land', 'outside']) {
-      if (!this.#layers[kind]) continue;
+    for (const [kind, path] of Object.entries(this.#otherLayers)) {
       c.fillStyle = colours[kind];
-      c.fill(this.#layers[kind], 'evenodd');
+      c.fill(path, 'evenodd');
     }
-    c.strokeStyle = colours.border;
-    c.lineWidth = Math.min(1, 0.25 + scale / 400) * px;
-    for (const layer of Object.values(this.#layers)) c.stroke(layer);
+    const { fills, inner, outer } = this.#empires;
+    for (const [colour, path] of fills) {
+      c.fillStyle = colour;
+      c.fill(path, 'evenodd');
+    }
+    const zoom = Math.min(1, scale / 400); // thinner lines when far away
+    c.strokeStyle = colours['inner-border'];
+    c.lineWidth = (0.3 + 0.7 * zoom) * px;
+    c.stroke(inner);
+    c.strokeStyle = colours.ink;
+    c.lineWidth = (0.3 + 1.5 * zoom) * px;
+    c.stroke(outer);
   }
 
-  #paint(id, colour, px) {
+  #drawVeil() {
+    const c = this.#context;
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalAlpha = 0.72;
+    c.fillStyle = this.#colours.paper;
+    c.fillRect(0, 0, this.#canvas.width, this.#canvas.height);
+    c.restore();
+  }
+
+  #drawArea({ id, colour, strong }, px) {
     const c = this.#context;
     c.fillStyle = colour;
     c.fill(this.#paths.get(id), 'evenodd');
     c.strokeStyle = this.#colours.ink;
-    c.lineWidth = 0.8 * px;
+    c.lineWidth = (strong ? 3 : 0.8) * px;
     c.stroke(this.#paths.get(id));
   }
 
@@ -186,13 +267,31 @@ export class MapView {
     c.stroke();
     c.setLineDash([]);
 
-    const { selected, neighbours } = this.#highlight;
     c.lineWidth = 2.5 * px;
     c.beginPath();
-    for (const { id, km } of neighbours) {
-      if (km) line(c, centre(this.#shapes.get(selected)), centre(this.#shapes.get(id)));
-    }
+    for (const [a, b] of this.#scene.lines ?? []) line(c, centre(this.#shapes.get(a)), centre(this.#shapes.get(b)));
     c.stroke();
+  }
+
+  #drawArrow([from, to]) {
+    const [a, b] = [from, to].map((id) => this.#camera.toScreen(centre(this.#shapes.get(id))));
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (length < 24) return; // too far away to be readable
+    const c = this.#context;
+    c.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+    c.translate(...a);
+    c.rotate(Math.atan2(b[1] - a[1], b[0] - a[0]));
+    c.beginPath();
+    c.moveTo(0, -3);
+    for (const point of [[length - 18, -3], [length - 18, -11], [length, 0], [length - 18, 11], [length - 18, 3], [0, 3]]) {
+      c.lineTo(...point);
+    }
+    c.closePath();
+    c.fillStyle = this.#colours.ink;
+    c.strokeStyle = this.#colours.paper;
+    c.lineWidth = 4;
+    c.stroke();
+    c.fill();
   }
 
   #territoryAt(point) {
@@ -219,6 +318,7 @@ export class MapView {
 
     canvas.addEventListener('pointerdown', (event) => {
       if (event.button !== 0) return;
+      this.#stopFlight();
       canvas.setPointerCapture(event.pointerId);
       this.#drag = { start: [event.offsetX, event.offsetY], last: [event.offsetX, event.offsetY], moved: false };
     });
@@ -243,6 +343,7 @@ export class MapView {
     canvas.addEventListener('pointerleave', () => hover(null, [0, 0]));
     canvas.addEventListener('wheel', (event) => {
       event.preventDefault();
+      this.#stopFlight();
       const pixels = event.deltaMode === 1 ? event.deltaY * 30 : event.deltaY;
       this.#camera.zoom(Math.exp(-pixels * 0.0015), [event.offsetX, event.offsetY]);
       this.#redraw();
@@ -257,6 +358,10 @@ function pathOf(rings) {
     path.closePath();
   }
   return path;
+}
+
+function trace(path, points) {
+  points.forEach(([x, y], i) => (i ? path.lineTo(x, y) : path.moveTo(x, y)));
 }
 
 function line(context, a, b) {
@@ -274,14 +379,4 @@ function insetFrames(shapes) {
     const { left, top, right, bottom } = union(group.map((s) => s.bounds));
     return { left: left - 0.25, top: top - 0.25, right: right + 0.25, bottom: bottom + 0.25 };
   });
-}
-
-// The colours live in styles.css, so the map and the legend always match.
-function readColours(element) {
-  const style = getComputedStyle(element);
-  const names = [
-    'sea', 'territory', 'shared-land', 'outside', 'border', 'frame', 'ink', 'link', 'selected',
-    'border-neighbour', 'shared-land-neighbour', 'sea-neighbour', 'bridge-neighbour', 'enclave-neighbour',
-  ];
-  return Object.fromEntries(names.map((name) => [name, style.getPropertyValue(`--${name}`).trim()]));
 }

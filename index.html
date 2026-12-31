@@ -20,16 +20,13 @@
         <ul id="results" role="listbox" hidden></ul>
       </div>
     </header>
-    <section id="territory" aria-live="polite">
-      <p class="note">Click a town on the map to see who it can fight.</p>
-    </section>
+    <section id="territory" aria-live="polite"></section>
     <footer>
-      <ul class="legend">
+      <ul id="legend" class="legend" hidden>
         <li class="selected">Chosen town</li>
-        <li class="border">Shares a border</li>
-        <li class="shared-land">Meets it at shared land</li>
-        <li class="sea">Sea route, bridge or enclave</li>
-        <li class="common">Shared land, not in play</li>
+        <li class="border">Enemy across the border</li>
+        <li class="shared-land">Enemy across shared land</li>
+        <li class="sea">Enemy by sea, bridge or enclave</li>
       </ul>
       <p>Map: <a href="https://github.com/martgnz/es-atlas">es-atlas</a>, data from the Instituto Geográfico Nacional (CC BY 4.0)</p>
     </footer>
@@ -43,6 +40,23 @@
       <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
       <button id="zoom-reset" type="button">Whole map</button>
     </div>
+    <section id="tray" aria-label="Battle" hidden>
+      <div id="attacker" class="side attacker" hidden>
+        <p class="town"></p>
+        <p class="empire"></p>
+        <p class="throw"><span class="dice"></span><span class="total"></span></p>
+      </div>
+      <div class="controls">
+        <p id="result" role="status"></p>
+        <button id="play" type="button">Battle</button>
+        <p id="status"></p>
+      </div>
+      <div id="defender" class="side defender" hidden>
+        <p class="town"></p>
+        <p class="empire"></p>
+        <p class="throw"><span class="dice"></span><span class="total"></span></p>
+      </div>
+    </section>
   </main>
 </body>
 </html>

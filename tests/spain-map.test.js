@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
+import { assignColours } from '../src/ui/colours.js';
 import { loadMap } from '../src/infrastructure/map-loader.js';
 
 const root = new URL('../', import.meta.url);
@@ -23,6 +24,15 @@ test('every territory has a province, to tell apart towns with the same name', (
 
 test('every territory has a shape to draw', () => {
   assert.ok(spain.territories.every((t) => shapes.get(t.id).kind === 'territory'));
+});
+
+test('no two towns that share a border start with the same colour', () => {
+  const colours = assignColours(spain);
+  for (const { id } of spain.territories) {
+    for (const neighbour of spain.neighboursOf(id)) {
+      if (neighbour.kind === 'border') assert.notEqual(colours.get(id), colours.get(neighbour.id));
+    }
+  }
 });
 
 test('Gibraltar is on the map file, but is not a territory', () => {

@@ -1,11 +1,12 @@
-// Loads a folder from maps/: the World to play on, and the shapes to draw it.
+// Loads a folder from maps/: the World to play on, and the shapes and
+// borders to draw it.
 //
 // readJson(path) is passed in so this works both in the browser (fetch) and in
 // the tests (files on disk).
 
 import { linkConnection } from '../domain/connection.js';
 import { World } from '../domain/world.js';
-import { readShapes } from './shape-reader.js';
+import { readBorders, readShapes } from './shape-reader.js';
 import { readTopology } from './topology-reader.js';
 
 export async function loadMap(folder, readJson) {
@@ -21,5 +22,5 @@ export async function loadMap(folder, readJson) {
     territories,
     connections: [...connections, ...links.map(linkConnection)],
   });
-  return { world, shapes: readShapes(topology, map) };
+  return { world, shapes: readShapes(topology, map), borders: readBorders(topology, map) };
 }

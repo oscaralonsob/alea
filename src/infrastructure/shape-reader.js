@@ -10,7 +10,7 @@ export function readShapes(topology, settings) {
   const lines = readLines(topology);
   const shapes = new Map();
   for (const shape of shapesIn(topology, settings.layer)) {
-    const inset = settings.insets?.find((i) => i.idPrefixes.some((p) => shape.id.startsWith(p)));
+    const inset = insetOf(shape.id, settings);
     const move = inset?.move ?? { x: 0, y: 0 };
     const rings = ringsOf(shape).map((arcs) =>
       joinLines(arcs, lines).map(([x, y]) => [x + move.x, y + move.y]));
@@ -22,6 +22,26 @@ export function readShapes(topology, settings) {
     });
   }
   return shapes;
+}
+
+// Every border line, with the ids of the shapes at its sides (one on the coast).
+export function readBorders(topology, settings) {
+  const lines = readLines(topology);
+  const sides = new Map();
+  for (const shape of shapesIn(topology, settings.layer)) {
+    for (const arc of ringsOf(shape).flat()) {
+      const number = arc < 0 ? ~arc : arc;
+      sides.set(number, (sides.get(number) ?? new Set()).add(shape.id));
+    }
+  }
+  return [...sides].map(([number, ids]) => {
+    const move = insetOf([...ids][0], settings)?.move ?? { x: 0, y: 0 };
+    return { ids: [...ids], line: lines[number].map(([x, y]) => [x + move.x, y + move.y]) };
+  });
+}
+
+function insetOf(id, { insets = [] }) {
+  return insets.find((inset) => inset.idPrefixes.some((prefix) => id.startsWith(prefix)));
 }
 
 export function boundsOf(points) {

@@ -2,6 +2,7 @@
 // scale is how many pixels one map unit takes.
 
 const MAX_ZOOM = 60; // times the scale at which the whole map fits
+const CLOSEST = 24; // the same, when the page chooses the zoom by itself
 
 export class Camera {
   x = 0;
@@ -51,10 +52,18 @@ export class Camera {
     this.#stayOnMap();
   }
 
-  // Shows an area with some space around it, without getting too close.
-  focus(bounds) {
+  // The position that shows an area with space around it, without getting too close.
+  positionFor(bounds) {
     const { x, y, scale } = this.#frame(bounds, Math.min(this.#width, this.#height) * 0.25);
-    Object.assign(this, { x, y, scale: Math.min(this.#limit(scale), this.#home.scale * 14) });
+    return { x, y, scale: Math.min(this.#limit(scale), this.#home.scale * CLOSEST) };
+  }
+
+  get position() {
+    return { x: this.x, y: this.y, scale: this.scale };
+  }
+
+  moveTo({ x, y, scale }) {
+    Object.assign(this, { x, y, scale });
   }
 
   #frame({ left, top, right, bottom }, margin) {
@@ -73,4 +82,13 @@ export class Camera {
     this.x = Math.min(this.world.right, Math.max(this.world.left, this.x));
     this.y = Math.min(this.world.bottom, Math.max(this.world.top, this.y));
   }
+}
+
+// A point of the way between two positions, from 0 to 1. The scale is multiplied
+// by the same amount at every step, which looks like a steady zoom.
+export function between(from, to, progress) {
+  const scale = from.scale * (to.scale / from.scale) ** progress;
+  const sameScale = Math.abs(to.scale / from.scale - 1) < 1e-6;
+  const moved = sameScale ? progress : (1 / from.scale - 1 / scale) / (1 / from.scale - 1 / to.scale);
+  return { x: from.x + (to.x - from.x) * moved, y: from.y + (to.y - from.y) * moved, scale };
 }
