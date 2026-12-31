@@ -5,7 +5,7 @@ import { centre, contains } from '../src/ui/geometry.js';
 import { assignColours } from '../src/ui/colours.js';
 import { describe } from '../src/ui/dice-tray.js';
 import { search, simplify } from '../src/ui/search.js';
-import { percentage } from '../src/ui/territory-panel.js';
+import { percentage, reason } from '../src/ui/empire-panel.js';
 import { battle, smallWorld } from './helpers.js';
 
 const square = (from, to) => [[from, from], [to, from], [to, to], [from, to]];
@@ -57,4 +57,10 @@ test('the result of a battle is explained', () => {
   assert.equal(describe(battle('a', 'b', 'defender'), 'Palma', 'Calvià'), 'Calvià resists');
   const tie = { attackerDice: [1, 2, 3], defenderDice: [2, 2, 2], winner: 'defender' };
   assert.equal(describe(tie, 'Palma', 'Calvià'), 'Calvià resists: a tie is enough');
+});
+
+test('a border explains an attack better than a sea route', () => {
+  const sea = { from: 'Palma', kind: 'sea', km: 189 };
+  assert.equal(reason([sea]), 'by sea from Palma, 189 km');
+  assert.equal(reason([sea, { from: 'Calvià', kind: 'border' }]), 'border');
 });

@@ -2,11 +2,10 @@
 // dice and the side panel.
 
 import { Side } from '../domain/battle.js';
-import { withChances } from '../domain/connection.js';
 import { assignColours } from './colours.js';
 import { describe, DiceTray } from './dice-tray.js';
+import { showEmpire, showPrompt } from './empire-panel.js';
 import { MapView } from './map-view.js';
-import { showPrompt, showTerritory } from './territory-panel.js';
 
 const LINK_KINDS = ['sea', 'bridge', 'enclave'];
 
@@ -115,7 +114,8 @@ export class GamePage {
     this.#tray.finish(battle, describe(battle, this.#name(attacker), this.#name(defender)));
   }
 
-  // Shows a town and the enemies it can attack. Without id, it clears the choice.
+  // Shows the empire of a town and everything it can attack. Without id, it
+  // clears the choice.
   select(id, { focus = false } = {}) {
     if (this.#isRolling) return;
     if (!id) {
@@ -123,24 +123,35 @@ export class GamePage {
       this.#view.highlight();
       return;
     }
-    const enemies = withChances(this.#shown.enemiesOf(id)).map((e) => ({ ...e, name: this.#name(e.id) }));
-    const owner = this.#shown.ownerOf(id);
-    const empire = this.#world.territories.filter((t) => this.#shown.ownerOf(t.id) === owner);
+    const empire = this.#shown.ownerOf(id);
+    const towns = this.#shown.territoriesOf(empire);
+    const targets = this.#shown.targetsOf(empire);
+    const isLink = ({ kind }) => LINK_KINDS.includes(kind);
 
     this.#view.highlight({
       veil: true,
       areas: [
-        ...empire.map((t) => ({ id: t.id, colour: this.#colourOf(owner) })),
-        ...enemies.map((e) => ({ id: e.id, colour: this.#neighbourColour(e.kind) })),
+        ...targets.map((target) => ({ id: target.id, colour: this.#colours.target })),
+        ...towns.map((town) => ({ id: town, colour: this.#colours.selected })),
         { id, colour: this.#colours.selected, strong: true },
       ],
-      lines: enemies.filter((e) => LINK_KINDS.includes(e.kind)).map((e) => [id, e.id]),
+      lines: targets.flatMap((target) => target.routes.filter(isLink).map(({ from }) => [from, target.id])),
     });
-    if (focus) this.#view.focus([id, ...enemies.filter((e) => !LINK_KINDS.includes(e.kind)).map((e) => e.id)]);
+    // Places across the sea are left out: they would make everything else tiny.
+    const nearby = targets.filter(({ routes }) => !routes.every(isLink)).map((target) => target.id);
+    if (focus) this.#view.focus([...towns, ...nearby]);
 
-    const { name, region } = this.#world.territory(id);
-    showTerritory(this.#elements.panel, { name, region, empire: this.#empireText(owner) }, enemies,
-      (enemy) => this.select(enemy, { focus: true }));
+    showEmpire(this.#elements.panel, {
+      name: this.#name(empire),
+      size: towns.length,
+      town: this.#world.territory(id),
+      targets: targets.map((target) => ({
+        ...target,
+        name: this.#name(target.id),
+        routes: target.routes.map((route) => ({ ...route, from: this.#name(route.from) })),
+      })),
+      onSelect: (target) => this.select(target, { focus: true }),
+    });
     this.#elements.legend.hidden = false;
   }
 
@@ -214,9 +225,5 @@ export class GamePage {
 
   #colourOf(empire) {
     return this.#colours.empires[this.#colourNumbers.get(empire)];
-  }
-
-  #neighbourColour(kind) {
-    return this.#colours[LINK_KINDS.includes(kind) ? 'link-neighbour' : `${kind}-neighbour`];
   }
 }

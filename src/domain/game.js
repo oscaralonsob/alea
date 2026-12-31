@@ -6,6 +6,7 @@
 // that territory later.
 
 import { fight, Side } from './battle.js';
+import { withChances } from './connection.js';
 import { randomMatchmaker } from './matchmaker.js';
 
 export class Game {
@@ -54,6 +55,28 @@ export class Game {
   enemiesOf(id) {
     const owner = this.ownerOf(id);
     return this.#world.neighboursOf(id).filter((n) => this.#owners.get(n.id) !== owner);
+  }
+
+  territoriesOf(empire) {
+    return [...this.#owners].filter(([, owner]) => owner === empire).map(([id]) => id);
+  }
+
+  // Everything an empire can attack right now, from any of its territories.
+  //   chance: of being the target if this empire attacks. Each territory that has
+  //     enemies is equally likely to be the one that attacks.
+  //   routes: the ways to get there, as { from, kind }, plus km for links.
+  targetsOf(empire) {
+    const attackers = this.territoriesOf(empire).filter((id) => this.enemiesOf(id).length > 0);
+    const targets = new Map();
+    for (const from of attackers) {
+      for (const { id, kind, km, chance } of withChances(this.enemiesOf(from))) {
+        if (!targets.has(id)) targets.set(id, { id, chance: 0, routes: [] });
+        const target = targets.get(id);
+        target.chance += chance / attackers.length;
+        target.routes.push({ from, kind, km });
+      }
+    }
+    return [...targets.values()];
   }
 
   playBattle() {

@@ -64,3 +64,21 @@ test('a whole random game finishes, and its saved battles recreate it', () => {
   assert.equal(owners(copy), owners(game));
   assert.deepEqual(copy.battles, game.battles);
 });
+
+test('an empire can attack from any of its territories', () => {
+  const game = gameWith(battle('b', 'c'));
+  assert.deepEqual(game.territoriesOf('b'), ['b', 'c']);
+  assert.deepEqual(game.targetsOf('b'), [
+    { id: 'a', chance: 0.5, routes: [{ from: 'b', kind: 'border', km: undefined }] },
+    { id: 'd', chance: 0.5, routes: [{ from: 'c', kind: 'sea', km: 200 }] },
+  ]);
+});
+
+test('territories without enemies do not count for the chances', () => {
+  const game = gameWith(battle('a', 'b'));
+  assert.deepEqual(game.targetsOf('a').map(({ id, chance }) => [id, chance]), [['c', 1]]);
+});
+
+test('the winner of the game has no targets', () => {
+  assert.deepEqual(gameWith(battle('a', 'b'), battle('b', 'c'), battle('c', 'd')).targetsOf('a'), []);
+});
