@@ -4,5 +4,9 @@
   "layer": "municipalities",
   "sharedLandPrefix": "53",
   "ignoredIds": ["54006"],
-  "links": "links.json"
+  "regionLayer": "provinces",
+  "links": "links.json",
+  "insets": [
+    { "name": "Canary Islands", "idPrefixes": ["35", "38"], "move": { "x": 4.6, "y": -8.6 } }
+  ]
 }

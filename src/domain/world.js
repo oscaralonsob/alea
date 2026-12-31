@@ -52,9 +52,9 @@ export class World {
     return groups.sort((a, b) => b.length - a.length);
   }
 
-  #addTerritory({ id, name }) {
+  #addTerritory({ id, name, region = null }) {
     if (this.#territories.has(id)) throw new Error(`Duplicate territory: ${id}`);
-    this.#territories.set(id, Object.freeze({ id, name }));
+    this.#territories.set(id, Object.freeze({ id, name, region }));
     this.#neighbours.set(id, new Map());
   }
 

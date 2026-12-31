@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { loadWorld } from '../src/infrastructure/map-loader.js';
+import { loadMap } from '../src/infrastructure/map-loader.js';
 
 const root = new URL('../', import.meta.url);
 const readJson = async (path) => JSON.parse(await readFile(new URL(path, root), 'utf8'));
-const spain = await loadWorld('maps/spain', readJson);
+const { world: spain, shapes } = await loadMap('maps/spain', readJson);
 const links = await readJson('maps/spain/links.json');
 
 const find = (name) => spain.territories.find((t) => t.name === name).id;
@@ -13,6 +13,16 @@ const connection = (a, b) => spain.neighboursOf(find(a)).find((n) => n.id === fi
 
 test('has every municipality', () => {
   assert.equal(spain.size, 8131);
+});
+
+test('every territory has a province, to tell apart towns with the same name', () => {
+  assert.ok(spain.territories.every((t) => t.region));
+  const regions = spain.territories.filter((t) => t.name === 'Mieres').map((t) => t.region);
+  assert.deepEqual(regions.sort(), ['Asturias', 'Girona']);
+});
+
+test('every territory has a shape to draw', () => {
+  assert.ok(spain.territories.every((t) => shapes.get(t.id).kind === 'territory'));
 });
 
 test('Gibraltar is on the map file, but is not a territory', () => {

@@ -23,3 +23,9 @@ export function landConnection(from, to, kind) {
 export function linkConnection({ from, to, kind, km }) {
   return Object.freeze({ from, to, kind, km, weight: linkWeight(km) });
 }
+
+// Adds to each neighbour the chance (0 to 1) of being the one attacked.
+export function withChances(neighbours) {
+  const total = neighbours.reduce((sum, { weight }) => sum + weight, 0);
+  return neighbours.map((neighbour) => ({ ...neighbour, chance: neighbour.weight / total }));
+}

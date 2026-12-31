@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Alea</title>
+  <meta name="description" content="A territory conquest game decided by dice.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='2' y='2' width='28' height='28' rx='6' fill='%23941b5c'/><g fill='white'><circle cx='10' cy='10' r='3'/><circle cx='16' cy='16' r='3'/><circle cx='22' cy='22' r='3'/></g></svg>">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="src/ui/main.js"></script>
+</head>
+<body>
+  <aside>
+    <header>
+      <h1>Alea</h1>
+      <div class="search">
+        <label for="search">Find a town</label>
+        <input id="search" type="text" autocomplete="off" spellcheck="false" disabled
+          role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list">
+        <ul id="results" role="listbox" hidden></ul>
+      </div>
+    </header>
+    <section id="territory" aria-live="polite">
+      <p class="note">Click a town on the map to see who it can fight.</p>
+    </section>
+    <footer>
+      <ul class="legend">
+        <li class="selected">Chosen town</li>
+        <li class="border">Shares a border</li>
+        <li class="shared-land">Meets it at shared land</li>
+        <li class="sea">Sea route, bridge or enclave</li>
+        <li class="common">Shared land, not in play</li>
+      </ul>
+      <p>Map: <a href="https://github.com/martgnz/es-atlas">es-atlas</a>, data from the Instituto Geográfico Nacional (CC BY 4.0)</p>
+    </footer>
+  </aside>
+  <main>
+    <canvas id="map" role="img" aria-label="Map of Spain with its municipalities"></canvas>
+    <p id="message" role="status">Loading the map…</p>
+    <p id="tooltip" hidden></p>
+    <div class="zoom">
+      <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
+      <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
+      <button id="zoom-reset" type="button">Whole map</button>
+    </div>
+  </main>
+</body>
+</html>

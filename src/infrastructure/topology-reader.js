@@ -4,16 +4,16 @@
 // it refers to it by number. So two shapes using the same arc are neighbours.
 
 import { ConnectionKind, landConnection } from '../domain/connection.js';
+import { ShapeKind, shapesIn, shapeKind } from './map-settings.js';
 
-export function readTopology(topology, { layer, sharedLandPrefix, ignoredIds = [] }) {
-  const allShapes = topology.objects[layer]?.geometries;
-  if (!allShapes) throw new Error(`The map has no layer called "${layer}"`);
-  const shapes = allShapes.filter((shape) => !ignoredIds.includes(shape.id));
-
-  const isSharedLand = (id) => Boolean(sharedLandPrefix) && id.startsWith(sharedLandPrefix);
+export function readTopology(topology, settings) {
+  const kindOf = (id) => shapeKind(id, settings);
+  const isSharedLand = (id) => kindOf(id) === ShapeKind.SHARED_LAND;
+  const shapes = shapesIn(topology, settings.layer).filter((s) => kindOf(s.id) !== ShapeKind.OUTSIDE);
+  const regionOf = regionFinder(topology, settings);
   const territories = shapes
     .filter((shape) => !isSharedLand(shape.id))
-    .map((shape) => ({ id: shape.id, name: shape.properties.name }));
+    .map((shape) => ({ id: shape.id, name: shape.properties.name, region: regionOf(shape.id) }));
 
   const connections = new Map();
   const connect = (a, b, kind) => {
@@ -36,6 +36,15 @@ export function readTopology(topology, { layer, sharedLandPrefix, ignoredIds = [
   }
 
   return { territories, connections: [...connections.values()] };
+}
+
+// The id of a town starts with the id of its region: 07040 (Palma) is in 07.
+function regionFinder(topology, { regionLayer }) {
+  if (!regionLayer) return () => null;
+  const regions = shapesIn(topology, regionLayer);
+  const length = regions[0].id.length;
+  const names = new Map(regions.map((region) => [region.id, region.properties.name]));
+  return (id) => names.get(id.slice(0, length)) ?? null;
 }
 
 function touchingPairs(shapes) {
